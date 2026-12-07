@@ -1,34 +1,208 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>🌍 World Times</title>
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="header.css">
-  </head>
-  <body>
-  <!-- Header Bar -->
-  <div id="header"></div>
-  
-  <!-- Main Content -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World Times</title>
+<style>
+:root {
+  color-scheme: only dark;
+  --background: #151613;
+  --surface: #1e201b;
+  --ink: #f5efe3;
+  --muted: #bcb6a8;
+  --line: #3c3e35;
+  --accent: #ffc0a3;
+  --accent-surface: #3c2b24;
+  --serif: Georgia, "Times New Roman", serif;
+  --mono: "Cascadia Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--background); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+.shell { width: min(1120px, calc(100% - 64px)); margin-inline: auto; }
+.masthead { display: flex; align-items: center; gap: 10px; padding: 22px 0; border-bottom: 1px solid var(--line); font-weight: 750; }
+.mark { width: 15px; height: 15px; border: 1.5px solid var(--accent); border-radius: 50%; position: relative; }
+.mark::before { content: ""; position: absolute; inset: -1px 3px; border-inline: 1px solid var(--accent); border-radius: 50%; }
+.mark::after { content: ""; position: absolute; inset: 5px 0 auto; border-top: 1px solid var(--accent); }
+.intro { padding: 24px 0 20px; }
+h1, h2, p { margin: 0; }
+h1 { font: 400 clamp(3rem, 8vw, 6rem)/1 var(--serif); letter-spacing: -.065em; }
+.intro p { color: var(--muted); margin-top: 10px; }
+.hero {
+  display: flex; justify-content: space-between; align-items: center; gap: 20px;
+  background: radial-gradient(ellipse at 91% 20%, #3d4034, #23261f 63%);
+  color: #fbf4e6; border-radius: 16px; padding: clamp(24px, 4vw, 44px) clamp(22px, 5vw, 60px);
+}
+.eyebrow { color: #ffc0a3; font: 700 .73rem/1.4 var(--mono); text-transform: uppercase; letter-spacing: .14em; }
+.hero h2 { font: 400 clamp(1.45rem, 3vw, 2.15rem)/1.15 var(--serif); margin: 9px 0 3px; }
+.hero-time { font: 400 clamp(2.5rem, 8vw, 6rem)/1.14 var(--mono); letter-spacing: -.095em; display: block; white-space: nowrap; }
+.hero-time span { color: #ffc0a3; font-size: .55em; letter-spacing: -.05em; }
+.hero-date { color: #ded9c9; margin-top: 8px; }
+.dial { width: clamp(125px, 20vw, 205px); aspect-ratio: 1; position: relative; border: 1px solid #ada88f; border-radius: 50%; flex: none; }
+.tick { position: absolute; inset: 4%; transform: rotate(var(--rotation)); }
+.tick::before { content: ""; display: block; margin: auto; width: 1px; height: 4px; background: #bdb8a0; }
+.tick.major::before { width: 2px; height: 9px; background: #fbf4e6; }
+.hand { position: absolute; bottom: 50%; left: 50%; width: 2px; height: 35%; background: #fbf4e6; transform-origin: bottom; transform: translateX(-50%) rotate(var(--angle, 0deg)); border-radius: 2px; }
+.hour { height: 25%; width: 4px; }
+.second { height: 40%; width: 1px; background: #ffc0a3; }
+.pin { position: absolute; top: 50%; left: 50%; width: 7px; height: 7px; transform: translate(-50%, -50%); border-radius: 50%; background: #ffc0a3; }
+.boards { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 24px; align-items: start; }
+.board { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.board h2 { font: 400 clamp(1.4rem, 2.5vw, 1.9rem)/1.2 var(--serif); padding: 17px 19px; }
+ul { list-style: none; padding: 0; margin: 0; }
+.city { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: clamp(9px, 2vw, 21px); padding: 10px 19px; border-top: 1px solid var(--line); }
+.city-name { display: block; font-weight: 700; overflow-wrap: anywhere; }
+.country { display: block; color: var(--muted); font-size: .78rem; }
+.offset { color: var(--accent); background: var(--accent-surface); padding: 3px 7px; border-radius: 5px; font: 700 .73rem/1.3 var(--mono); }
+.city-time { font: 600 clamp(1.15rem, 2.6vw, 1.55rem)/1 var(--mono); letter-spacing: -.055em; }
+.day-change { display: block; color: var(--muted); font: .65rem/1.4 system-ui, sans-serif; text-align: right; }
+.day-change:empty { display: none; }
+footer { color: var(--muted); margin-top: 25px; padding: 17px 0 24px; border-top: 1px solid var(--line); font-size: .85rem; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+@media (max-width: 730px) {
+  .shell { width: calc(100% - 32px); }
+  .boards { grid-template-columns: 1fr; gap: 16px; }
+}
+@media (max-width: 450px) {
+  .dial { display: none; }
+  .city, .board h2 { padding-inline: 13px; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="masthead"><span class="mark" aria-hidden="true"></span> World clock</header>
+  <main>
+    <div class="intro">
+      <h1>World Times</h1>
+      <p>Local times and time differences from London.</p>
+    </div>
+    <section class="hero" aria-labelledby="london-title">
+      <div>
+        <p class="eyebrow">Reference city</p>
+        <h2 id="london-title">London</h2>
+        <time class="hero-time" id="london-clock">--:--<span>:--</span></time>
+        <p class="hero-date" id="london-date"></p>
+      </div>
+      <div class="dial" aria-hidden="true">
+        <i class="hand hour"></i><i class="hand minute"></i><i class="hand second"></i><i class="pin"></i>
+      </div>
+    </section>
+    <noscript>Enable JavaScript to display the clocks.</noscript>
+    <div class="boards">
+      <section class="board" aria-labelledby="behind-title"><h2 id="behind-title">Behind London</h2><ul id="behind"></ul></section>
+      <section class="board" aria-labelledby="ahead-title"><h2 id="ahead-title">Same time or ahead</h2><ul id="ahead"></ul></section>
+    </div>
+  </main>
+  <footer>Made by <a href="https://linktr.ee/kaywhocreates" target="_blank" rel="noopener noreferrer">Kay 🧡</a></footer>
+</div>
+<template id="city-template">
+  <li class="city">
+    <div><span class="city-name"></span><span class="country"></span></div>
+    <span class="offset"></span>
+    <div><time class="city-time"></time><span class="day-change"></span></div>
+  </li>
+</template>
+<script>
+const cities = [
+  ["Los Angeles", "USA", "America/Los_Angeles"],
+  ["São Paulo", "Brazil", "America/Sao_Paulo"],
+  ["New York", "USA", "America/New_York"],
+  ["Toronto", "Canada", "America/Toronto"],
+  ["Berlin", "Germany", "Europe/Berlin"],
+  ["Paris", "France", "Europe/Paris"],
+  ["Rome", "Italy", "Europe/Rome"],
+  ["Moscow", "Russia", "Europe/Moscow"],
+  ["Dubai", "UAE", "Asia/Dubai"],
+  ["Delhi", "India", "Asia/Kolkata"],
+  ["Beijing", "China", "Asia/Shanghai"],
+  ["Tokyo", "Japan", "Asia/Tokyo"],
+  ["Sydney", "Australia", "Australia/Sydney"],
+  ["Rothera Station", "Antarctica", "Antarctica/Rothera"],
+  ["Cape Town", "South Africa", "Africa/Johannesburg"],
+  ["Athens", "Greece", "Europe/Athens"]
+];
+function makeFormatter(timeZone) {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone, year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
+  });
+}
+function readTime(formatter, now) {
+  const parts = Object.fromEntries(formatter.formatToParts(now).map(({ type, value }) => [type, value]));
+  const day = Date.UTC(+parts.year, +parts.month - 1, +parts.day);
+  const minutes = +parts.hour * 60 + +parts.minute;
+  return { ...parts, day, localMinutes: day / 60000 + minutes, time: parts.hour + ":" + parts.minute };
+}
+function formatOffset(minutes) {
+  const absolute = Math.abs(minutes);
+  const sign = minutes < 0 ? "−" : "+";
+  return sign + Math.floor(absolute / 60) + ":" + String(absolute % 60).padStart(2, "0");
+}
+const template = document.querySelector("#city-template");
+const clocks = cities.map(([name, country, zone]) => {
+  const row = template.content.firstElementChild.cloneNode(true);
+  row.querySelector(".city-name").textContent = name;
+  row.querySelector(".country").textContent = country;
+  return { row, formatter: makeFormatter(zone), offset: row.querySelector(".offset"),
+    time: row.querySelector("time"), dayChange: row.querySelector(".day-change") };
+});
+const london = makeFormatter("Europe/London");
+const londonDate = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/London", weekday: "long", day: "numeric", month: "long", timeZoneName: "short"
+});
+const londonClock = document.querySelector("#london-clock");
+const londonSeconds = londonClock.querySelector("span");
+const dateLabel = document.querySelector("#london-date");
+const behind = document.querySelector("#behind");
+const ahead = document.querySelector("#ahead");
+const dial = document.querySelector(".dial");
+const hands = [...dial.querySelectorAll(".hand")];
+for (let index = 0; index < 60; index++) {
+  const tick = document.createElement("i");
+  tick.className = index % 5 === 0 ? "tick major" : "tick";
+  tick.style.setProperty("--rotation", index * 6 + "deg");
+  dial.prepend(tick);
+}
+let lastMinute;
+let lastOffsets;
+function update(now = new Date()) {
+  const reference = readTime(london, now);
+  londonClock.firstChild.nodeValue = reference.time;
+  londonSeconds.textContent = ":" + reference.second;
+  londonClock.dateTime = reference.time + ":" + reference.second;
+  const angles = [+reference.hour * 30 + +reference.minute / 2,
+    +reference.minute * 6 + +reference.second / 10, +reference.second * 6];
+  hands.forEach((hand, index) => hand.style.setProperty("--angle", angles[index] + "deg"));
 
-    <div class="time-container" id="before-london"></div>
-
-    <h1>🏴󠁧󠁢󠁥󠁮󠁧󠁿 London: <span id="london-time"></span></h1>
-
-    <div class="time-container" id="after-london"></div>
-
-    <footer>
-        <p>
-          Made by 
-          <a href="https://linktr.ee/kaywhocreates" class="footer-link" target="_blank" rel="noopener noreferrer">
-            Kay 🧡
-          </a>
-        </p>
-      </footer>
-  
-      <script src="script.js" defer></script>
-      <script src="header.js" defer></script>  
-      </body>
+  const currentMinute = Math.floor(now.getTime() / 60000);
+  if (currentMinute === lastMinute) return;
+  lastMinute = currentMinute;
+  dateLabel.textContent = londonDate.format(now);
+  const offsets = clocks.map(clock => {
+    const local = readTime(clock.formatter, now);
+    const difference = local.localMinutes - reference.localMinutes;
+    clock.time.textContent = local.time;
+    clock.time.dateTime = local.time;
+    clock.offset.textContent = formatOffset(difference);
+    clock.dayChange.textContent = local.day < reference.day ? "Previous day" : local.day > reference.day ? "Next day" : "";
+    return { row: clock.row, difference };
+  });
+  const signature = offsets.map(({ difference }) => difference).join(",");
+  if (signature !== lastOffsets) {
+    lastOffsets = signature;
+    offsets.sort((a, b) => a.difference - b.difference);
+    for (const { row, difference } of offsets) {
+      (difference < 0 ? behind : ahead).append(row);
+    }
+  }
+}
+update();
+setInterval(update, 1000);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) update();
+});
+</script>
+</body>
 </html>
